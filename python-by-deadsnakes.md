@@ -44,3 +44,16 @@ $ pip3.8 --version
 pip 19.3.1 from /usr/local/lib/python3.8/dist-packages/pip (python 3.8)
 $ 
 ```
+
+## 18.04 の場合
+
+そのままだと `python3.8-distutils` のインストールで `python3-distutils` および `python3-lib2to3` と競合する。
+
+pip のインストールには `python3-distutils` が入っていればそれでも十分、というかそもそも普通に導入していた `pip3` でも十分だったっぽいので、わざわざ `python3.8-distutils` を入れる必要はなかったのかもしれない。が、なんか気持ち悪いので頑張って入れてみた。
+
+```console
+$ sudo apt remove python3-distutils python3-lib2to3
+$ sudo apt install python3.8-distutils
+```
+
+これをやってしまうとデフォルトで入っている Python 3.6 用の distutils が pip 共々消えてなくなり、 `pip3.6` コマンドは動かなくなる。で、 `pip3` コマンドは `pip3.8` コマンドのエイリアスとして機能するようになる。 `python3` が Python 3.6 のままなのでこれはこれでなんか微妙だがとりあえず良しとした。
