@@ -1,0 +1,5 @@
+# Not of Project な Wiki ページ
+
+技術情報などをメモっていきます。
+
+- [deadsnakes PPA を使って Ubuntu に任意バージョンの Python を導入する](python-by-deadsnakes)
