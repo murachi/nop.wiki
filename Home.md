@@ -3,3 +3,4 @@
 技術情報などをメモっていきます。
 
 - [deadsnakes PPA を使って Ubuntu に任意バージョンの Python を導入する](python-by-deadsnakes)
+- [PostgreSQL で特定のロールのみをパスワード認証にする](postgres-password-authentication)
