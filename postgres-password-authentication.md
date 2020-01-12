@@ -51,6 +51,12 @@ $ sudo vim /etc/postgresql/10/main/pg_hba.conf
 local   my_app          my_app                                  md5
 ```
 
+再度 PostgreSQL サーバーをリスタート。
+
+```console
+$ sudo service postgresql restart
+```
+
 ## ログイン確認
 
 以下のコマンドでログインできるはず。
