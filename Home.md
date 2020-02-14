@@ -4,4 +4,4 @@
 
 - [deadsnakes PPA を使って Ubuntu に任意バージョンの Python を導入する](python-by-deadsnakes)
 - [PostgreSQL で特定のロールのみをパスワード認証にする](postgres-password-authentication)
-- [クライアントサイドスクリプトをモジュールバンドラを使わずに TypeScript で記述する](client-side-typescript-without-module-bundler)
+- [クライアントサイドスクリプトをモジュールバンドラを使わずに TypeScript で記述する](typescript-without-module-bundler)
