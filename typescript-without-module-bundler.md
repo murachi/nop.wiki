@@ -35,3 +35,130 @@ TypeScript を使ってクライアントサイドスクリプトを書きたい
     ```
     - `compileOnSave` を `true` にしたのは Atom で [atom-typescript](https://atom.io/packages/atom-typescript) を使って TypeScript コードを保存した時点でコンパイルが走るようにするため。必須ではないです。
     - `--lib` に指定したのはブラウザ上で標準的に使えるものと想定する API ですね。ここでは EcmaScript5 で規定されている各種 API と DOM が使える環境を想定しています。
+  - 実際にトランスパイルした場合の例をいくつか。
+    - `validator.ts`
+      ```ts
+      export namespace validator {
+        export function validateNameToken(val: string): boolean {
+          return /^[a-z]\w*$/i.test(val);
+        }
+      };
+      ```
+      `validator.js`
+      ```js
+      "use strict";
+      Object.defineProperty(exports, "__esModule", { value: true });
+      var validator;
+      (function (validator) {
+          function validateNameToken(val) {
+              return /^[a-z]\w*$/i.test(val);
+          }
+          validator.validateNameToken = validateNameToken;
+      })(validator = exports.validator || (exports.validator = {}));
+      ;
+      ```
+      `exports` という変数が存在する想定で、名前空間 `validator` に各種定義を代入している。
+      なお、 webpack を使う場合、 `export namespace` ではなく `export module` としないと何故かビルドが通らなかったりする。
+    - `edit-account.ts`
+      ```ts
+      import { validator } from "./validator";
+
+      window.addEventListener("DOMContentLoaded", function() {
+        let account_form: HTMLFormElement = document.forms["account"];
+        account_form.addEventListener("submit", function(ev) {
+          // validation
+          if (!validator.validateNameToken(this.elements["id"].value)) {
+            window.alert("ユーザーID は半角英字で始まり半角英数字とアンダーバー _ のみで構成される名前にしてください。");
+            ev.stopPropagation();
+            ev.preventDefault();
+          }
+        });
+      });
+      ```
+      `edit-account.js`
+      ```js
+      "use strict";
+      Object.defineProperty(exports, "__esModule", { value: true });
+      var validator_1 = require("./validator");
+      window.addEventListener("DOMContentLoaded", function () {
+          var account_form = document.forms["account"];
+          account_form.addEventListener("submit", function (ev) {
+              // validation
+              if (!validator_1.validator.validateNameToken(this.elements["id"].value)) {
+                  window.alert("ユーザーID は半角英字で始まり半角英数字とアンダーバー _ のみで構成される名前にしてください。");
+                  ev.stopPropagation();
+                  ev.preventDefault();
+              }
+          });
+      });
+      ```
+      `require()` という関数が存在するものとして呼んでいる。 `require()` が返したオブジェクトから、名前空間 `validator` にアクセスできるという想定でコードが書かれている。なお、 TypeScript 側で指定している、実際に使用する予定の名前の一覧は、特に考慮されていない模様。
+- トランスパイルされた JavaScript コードを使用する HTML が以下のように出力されるようにする。
+  ```html
+  <!doctype html>
+  <html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <title>HTML 出力例</title>
+    <link rel="stylesheet" href="/static/main.css">
+    <script><!--
+      var exports = {};
+      function require(mod_path) {
+        return exports;
+      }
+    --></script>
+    <script src="/static/validator.js"></script>
+    <script src="/static/edit-account.js"></script>
+  </head>
+  <body>
+
+  ...
+
+  </body>
+  </html>
+  ```
+    - flask (テンプレートエンジンに jinja2) を使用する場合のテンプレート記述例:
+      - `base.html`
+        ```html
+        <!doctype html>
+        <html lang="ja">
+        <head>
+          <meta charset="utf-8">
+          <title>{% block title %}{% endblock %} - myApp</title>
+          <link rel="stylesheet" href="/static/main.css">
+          <script><!--
+            var exports = {};
+            function require(mod_path) {
+              return exports;
+            }
+          --></script>
+          {% block additional_head %}{% endblock %}
+        </head>
+        <body>
+          <header>
+            <h1><a href="/">myApp</a></h1>
+            {% block header %}{% endblock %}
+          </header>
+          <section class="main">
+            <h1>{{ self.title() }}</h1>
+            {% block main %}{% endblock %}
+          </section>
+        </body>
+        </html>
+        ```
+      - `edit-account.html`
+        ```html
+        {% extends "base.html" %}
+        {% block title %}アカウント{% if is_new %}新規登録{% else %}編集{% endif %}{% endblock %}
+        {% block additional_head %}
+        <script src="/static/validator.js"></script>
+        <script src="/static/edit-account.js"></script>
+        {% endblock %}
+        {% block main %}
+        <section class="edit account">
+          <form target="/admin/post-account" method="POST" name="account">
+
+        ...(略)
+
+        {% endblock %}
+        ```
