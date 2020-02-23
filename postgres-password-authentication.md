@@ -31,10 +31,8 @@ $ sudo service postgresql restart
 
 ## アプリ用の DB を作成
 
-`-W` オプションはもしかしたら不要かも…。
-
 ```console
-$ createdb -U my_app -W my_app
+$ createdb -U my_app my_app
 Password: 
 ```
 
