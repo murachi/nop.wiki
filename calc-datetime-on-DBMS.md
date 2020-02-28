@@ -66,5 +66,6 @@ select 'ok' where dateadd(minute, 30, '2020-02-28 07:00:00') > getdate()
 [日時および期間の演算](http://otndnld.oracle.co.jp/document/products/oracle11g/111/doc_dvd/server.111/E05750-03/sql_elements.htm#34565)の説明に従うなら以下の通りじゃないかな (未確認) (1440 = 24 * 60)。
 
 ```sql
-select 'ok' from dual where to_date('2020-02-28 07:00:00', 'YYYY-MM-DD HH24:MI:SS') + 30 / 1440 > sysdate
+select 'ok' from dual
+where to_date('2020-02-28 07:00:00', 'YYYY-MM-DD HH24:MI:SS') + 30 / 1440 > sysdate
 ```
