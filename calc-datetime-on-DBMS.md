@@ -58,5 +58,5 @@ MariaDB [minimum]>
 時刻同士の比較は普通に演算子で可能。あとは [`DATEADD()` 関数](https://docs.microsoft.com/ja-jp/sql/t-sql/functions/dateadd-transact-sql?view=sql-server-ver15)で分単位で加算してあげれば ok 。以下のサンプルは未確認…
 
 ```sql
-select 'ok' where dateadd(minute, '2020-02-28 07:00:00', 30) > getdate()
+select 'ok' where dateadd(minute, 30, '2020-02-28 07:00:00') > getdate()
 ```
