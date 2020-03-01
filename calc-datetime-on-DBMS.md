@@ -69,3 +69,16 @@ select 'ok' where dateadd(minute, 30, '2020-02-28 07:00:00') > getdate()
 select 'ok' from dual
 where to_date('2020-02-28 07:00:00', 'YYYY-MM-DD HH24:MI:SS') + 30 / 1440 > sysdate
 ```
+
+## SQLite
+
+SQLite はそもそも日時に相当する型がないため、テーブル定義の方にも大きく手を入れる必要がある。
+
+参考までに、やるとするなら、タイムスタンプは文字列で記録し、期限切れ判定には[日時計算を行う関数群](https://www.sqlite.org/lang_datefunc.html)から `strftime()` 関数を用いればよいのではないかと思う。
+
+```sql
+sqlite> select 'ok' where strftime('%s', 'now', 'localtime') - strftime('%s', '2020-03-01 10:30:00') < 30 * 60;
+ok
+sqlite> select 'ok' where strftime('%s', 'now', 'localtime') - strftime('%s', '2020-03-01 10:30:00') < 15 * 60;
+sqlite> 
+```
