@@ -90,3 +90,86 @@ datefmt = %Y-%m-%d %H:%M:%S
 
 >>> 
 ```
+
+## 設定ファイル自体の注意点
+
+`logging.config.fileConfig()` を使う場合の設定ファイルの書き方で実際に躓いた点をいくつか。
+
+### `root` ロガーは必須
+
+`root` という名前のロガーが存在しないと、 `fileConfig()` 関数に食わせた時点で `ValueError` 例外を送出する。
+
+```ini
+[loggers]
+keys = access, error, debug
+
+[handlers]
+keys = acc_cons, acc_file, err_cons, err_file, dbg_cons, dbg_file
+
+[formatters]
+keys = console, file
+
+[logger_access]
+level = INFO
+handlers = acc_cons, acc_file
+qualname = access
+
+[logger_error]
+level = WARNING
+handlers = err_cons, err_file
+qualname = error
+
+[logger_debug]
+level = DEBUG
+handlers = dbg_cons, dbg_file
+qualname = debug
+
+[handler_acc_cons]
+...(以下略)
+```
+
+```python
+>>> import logging.config
+>>> logging.config.fileConfig("src/conf.d/sample.ini")
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/usr/lib/python3.8/logging/config.py", line 80, in fileConfig
+    _install_loggers(cp, handlers, disable_existing_loggers)
+  File "/usr/lib/python3.8/logging/config.py", line 190, in _install_loggers
+    llist.remove("root")
+ValueError: list.remove(x): x not in list
+>>> 
+```
+
+ロガーを一つしか使わないのであれば、その名前は `root` にしておくのが無難だと思うが、用途別に複数使用する場合、むしろ `root` という名前のロガーなど使いたくないと思うケースのほうが大半だと思う。その場合、出力先のハンドラを指定しないプレースホルダーだけ用意するというのがセオリーのようだ。
+
+```ini
+[loggers]
+keys = root, access, error, debug
+
+...(中略)
+
+[logger_root]
+level = NOTSET
+handlers =
+```
+
+### ロガーの `qualname` は必須
+
+`qualname` は python コード中でロガーを取得する際 `logging.getLogger()` に指定する名前を設定する項目である。設定ファイル中でロガーの名前を設定しているのでこの項目は勝手にオプショナルだと思いこんでいたのだが、省略すると `fileConfig()` 関数に食わせた時点で `KeyError` 例外を送出する。
+
+```python
+>>> logging.config.fileConfig("src/conf.d/sample.ini")
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/usr/lib/python3.8/logging/config.py", line 80, in fileConfig
+    _install_loggers(cp, handlers, disable_existing_loggers)
+  File "/usr/lib/python3.8/logging/config.py", line 227, in _install_loggers
+    qn = section["qualname"]
+  File "/usr/lib/python3.8/configparser.py", line 1254, in __getitem__
+    raise KeyError(key)
+KeyError: 'qualname'
+>>> 
+```
+
+同じ名前でいいのでとりあえず設定しておくべし。
