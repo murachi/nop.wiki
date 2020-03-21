@@ -36,3 +36,30 @@ Traceback (most recent call last):
 ValueError: invalid interpolation syntax in '%Y-%m-%d %H:%M:%S' at position 0
 >>> 
 ```
+
+ここで、 [`fileconfig valueerror invalid interpolation syntax` とかでググる](https://www.google.com/search?q=fileconfig%20valueerror%20invalid%20interpolation%20syntax)と、「`%` が入っているとエラーになるから `%%` に置換してから代入してあげるといいよ」といった内容のブログ記事がいくつか hit する。そこで、その通りにしてファイルに出力してみると、
+
+```python
+>>> conf["formatter_file"] = {
+...   "format": "%%(asctime)s [%%(levelname)s] %%(name)s: %%(message)s",
+...   "datefmt": "%%Y-%%m-%%d %%H:%%M:%%S",
+... }
+>>> conf["formatter_file"]["format"]
+'%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+>>> conf["formatter_file"]["datefmt"]
+'%Y-%m-%d %H:%M:%S'
+>>> import sys
+>>> conf.write(sys.stdout)
+[formatter_file]
+format = %%(asctime)s [%%(levelname)s] %%(name)s: %%(message)s
+datefmt = %%Y-%%m-%%d %%H:%%M:%%S
+
+>>> 
+```
+
+なるほど代入した値の `%%` はオブジェクトに格納された値としては `%` にエスケープされているようだが、実際にファイルに出力される値を見ると `%%` のままになっている。
+
+### 設定ファイル中のフォーマット指定に `%%` は使えない
+
+実際この出力結果を `logging.config.fileConfig()` に食わせた場合、ログには `%%` が `%` にエスケープされただけの文字列が延々出力され続けることになる。
+
