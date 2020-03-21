@@ -63,3 +63,30 @@ datefmt = %%Y-%%m-%%d %%H:%%M:%%S
 
 実際この出力結果を `logging.config.fileConfig()` に食わせた場合、ログには `%%` が `%` にエスケープされただけの文字列が延々出力され続けることになる。
 
+![image](https://user-images.githubusercontent.com/1542606/77219267-723b7180-6b77-11ea-8501-6a09e5d4b83b.png)
+
+設定ファイル中の `%%` を `%` に直してあげることによって、これらの出力は本来の期待通りの結果に変わる。つまり、設定ファイルに `%%` を書き出すようではダメということだ。
+
+### `ConfigParser` 生成時に `interpolation = None` を指定すべし
+
+それではどうすればよいか。そもそもこうした挙動は `ConfigParser` が設定ファイルから読み取った値の解釈に用いる Interpolation と呼ばれるクラスオブジェクトの処理内容に基づいている。これは、 `ConfigParser` を初期値のまま (特にオプションを指定せずに) 生成した場合、デフォルトで [`BasicInterpolation` クラス](https://docs.python.org/ja/3.8/library/configparser.html#configparser.BasicInterpolation)が使用されることになっている。設定値に `%` を使いたい場合のエスケープ記法として `%%` を使えというのはここの説明にもサンプルコードの中でちゃんと触れられている。
+
+一方で、この Interpolation が行うような変数のインサーションを必要としないのであれば、 `ConfigParser` オブジェクト生成時に Interpolation を指定しないようオプション指定することも可能である。そのためには、以下のように `ConfigParser()` コンストラクタの引数に `interpolation = None` を指定してあげれば良い。
+
+```python
+>>> conf = configparser.ConfigParser(interpolation = None)
+>>> conf["formatter_file"] = {
+...   "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+...   "datefmt": "%Y-%m-%d %H:%M:%S",
+... }
+>>> conf["formatter_file"]["format"]
+'%(asctime)s [%(levelname)s] %(name)s: %(message)s'
+>>> conf["formatter_file"]["datefmt"]
+'%Y-%m-%d %H:%M:%S'
+>>> conf.write(sys.stdout)
+[formatter_file]
+format = %(asctime)s [%(levelname)s] %(name)s: %(message)s
+datefmt = %Y-%m-%d %H:%M:%S
+
+>>> 
+```
