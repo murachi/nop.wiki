@@ -19,7 +19,7 @@ TypeScript を使ってクライアントサイドスクリプトを書きたい
 
 - `tsc` のコンパイラオプション `--module` は `CommonJS` を指定する。
   - `tsconfig.json` は概ね以下の通り。重要そうな部分だけ抜き出したけど色々と足りなかったらごめんなさい(´・_・`)
-    ```
+    ```json
     {
       "compilerOptions": {
         "target": "es5"
