@@ -58,6 +58,72 @@ $ sudo apt install python3.8-distutils
 
 これをやってしまうとデフォルトで入っている Python 3.6 用の distutils が pip 共々消えてなくなり、 `pip3.6` コマンドは動かなくなる。で、 `pip3` コマンドは `pip3.8` コマンドのエイリアスとして機能するようになる。 `python3` が Python 3.6 のままなのでこれはこれでなんか微妙だがとりあえず良しとした。
 
+### 依存関係ツリーが破壊される場合
+
+何がきっかけかわからないが `apt upgrade` やその他の apt コマンドが失敗するようになった。
+
+```console
+murachi@maha:~/github/static-cms/proto/cpp$ sudo apt upgrade
+パッケージリストを読み込んでいます... 完了
+依存関係ツリーを作成しています                
+状態情報を読み取っています... 完了
+これらを直すためには 'apt --fix-broken install' を実行する必要があるかもしれません。
+以下のパッケージには満たせない依存関係があります:
+ libglib2.0-dev : 依存: libglib2.0-dev-bin (= 2.56.4-0ubuntu0.18.04.6)
+E: 未解決の依存関係です。'apt --fix-broken install' を実行してみてください (または解法を明示してください)。
+murachi@maha:~/github/static-cms/proto/cpp$ 
+```
+
+メッセージの指示通り `apt --fix-broken install` を試してみるが、どうやら `python3-lib2to3` および `python3-distutils` に依存するらしい。これらは python3.8 インストールを強行するために消してしまっている。
+
+```console
+murachi@maha:~/github/static-cms/proto/cpp$ sudo apt --fix-broken install
+パッケージリストを読み込んでいます... 完了
+依存関係ツリーを作成しています                
+状態情報を読み取っています... 完了
+依存関係を解決しています ... 完了
+以下のパッケージが自動でインストールされましたが、もう必要とされていません:
+  efibootmgr gconf2 ghc gir1.2-geocodeglib-1.0 libappindicator1 libbsd-dev libc-ares2 libegl1-mesa libffi-dev libfwup1
+  libghc-text-dev libgmp-dev libgmpxx4ldbl libhttp-parser2.7.1 libindicator7 libllvm8 libncurses5-dev libpython3-dev
+  libpython3.6-dev libtinfo-dev nodejs-doc python-pip-whl python3-wheel python3.6-dev ubuntu-web-launchers
+これを削除するには 'sudo apt autoremove' を利用してください。
+以下の追加パッケージがインストールされます:
+  python3-distutils python3-lib2to3
+以下のパッケージが新たにインストールされます:
+  python3-distutils python3-lib2to3
+アップグレード: 0 個、新規インストール: 2 個、削除: 0 個、保留: 84 個。
+24 個のパッケージが完全にインストールまたは削除されていません。
+222 kB 中 0 B のアーカイブを取得する必要があります。
+この操作後に追加で 3,143 kB のディスク容量が消費されます。
+続行しますか? [Y/n] Y
+(データベースを読み込んでいます ... 現在 247466 個のファイルとディレクトリがインストールされています。)
+.../python3-lib2to3_3.6.9-1~18.04_all.deb を展開する準備をしています ...
+python3-lib2to3 (3.6.9-1~18.04) を展開しています...
+dpkg: アーカイブ /var/cache/apt/archives/python3-lib2to3_3.6.9-1~18.04_all.deb の処理中にエラーが発生しました (--unpack):
+ '/usr/lib/python3.8/lib2to3/Grammar.txt' を上書きしようとしています。これはパッケージ python3.8-lib2to3 3.8.0-1+bionic2 にも存在します
+.../python3-distutils_3.6.9-1~18.04_all.deb を展開する準備をしています ...
+python3-distutils (3.6.9-1~18.04) を展開しています...
+dpkg: アーカイブ /var/cache/apt/archives/python3-distutils_3.6.9-1~18.04_all.deb の処理中にエラーが発生しました (--unpack):
+ '/usr/lib/python3.8/distutils/README' を上書きしようとしています。これはパッケージ python3.8-distutils 3.8.0-1+bionic2 にも存在します
+処理中にエラーが発生しました:
+ /var/cache/apt/archives/python3-lib2to3_3.6.9-1~18.04_all.deb
+ /var/cache/apt/archives/python3-distutils_3.6.9-1~18.04_all.deb
+E: Sub-process /usr/bin/dpkg returned an error code (1)
+murachi@maha:~/github/static-cms/proto/cpp$ 
+```
+
+同様の問題にぶち当たっている人のやり取りを見つけた。
+
+- [Python 3.8 conflicts with 3.6 on ubuntu 18:04 - deadsnakes/issues #98](https://github.com/deadsnakes/issues/issues/98)
+
+この中では Python3.8 の再インストールまでやって問題が解決しているようだが、手元の環境では以下のコマンド実行までで解決できた。
+
+```console
+murachi@maha:~/github/static-cms/proto/cpp$ sudo dpkg --install --force-depends /var/cache/apt/archives/python3-lib2to3_3.6.9-1~18.04_all.deb
+murachi@maha:~/github/static-cms/proto/cpp$ sudo dpkg --install --force-depends /var/cache/apt/archives/python3-distutils_3.6.9-1~18.04_all.deb
+murachi@maha:~/github/static-cms/proto/cpp$ sudo apt upgrade
+```
+
 ## pip でパッケージインストール時に `Python.h` が見つからないというエラーを返す場合
 
 PostgreSQL 使いたくて `psycopg2` インストールしようとしたときに再現。
